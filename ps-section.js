@@ -223,7 +223,6 @@
   };
   const transitionOverlays=new Set();
   function prepareStoryContent(){
-    root.querySelectorAll('.default-quote').forEach(q=>{q.innerHTML=q.innerHTML.replace(/<br\s*\/?>/gi,'');});
     root.querySelectorAll('.default-paragraph br').forEach(br=>br.replaceWith(document.createTextNode('')));
     root.querySelectorAll('.default-content-box').forEach(box=>{
       if(box.querySelector('.default-paragraphs'))return;
@@ -399,6 +398,7 @@
     const before=story.before;story.before=null;
     stopDesktopStory(story);const revision=story.revision;
     const page=typeof state==='number';
+    story.stage.classList.remove('preview-continuous');
     story.surface.dataset.kind=page?'page':'home';
     story.tagline.setAttribute('aria-hidden',page?'true':'false');
     frame.scrollLeft=0;
@@ -407,16 +407,20 @@
     if(!page){
       const queue=desktopStoryData(phase);
       const homeGap=Math.min((parseFloat(getComputedStyle(story.copy).marginTop)||174)-4,Math.max(240,innerHeight-navHeight)*.18);
+      story.tagline.classList.add('preview-measure-original-quote');
       let y=Math.max(story.tagline.offsetHeight+32,homeGap);
+      story.tagline.classList.remove('preview-measure-original-quote');
+      story.stage.style.setProperty('--preview-intro-top', y+'px');
       story.rows.forEach((row,index)=>{
         if(index&&story.groups[index]!==story.groups[index-1])y+=28;
-        row.className='sentence-track is-story-body';row.textContent=queue[index];
+        row.className='sentence-track is-story-body';row.textContent=queue[index];if(queue[index].startsWith(["讓土地不只是被評估","把使用者的聲音帶進圖紙裡","從產品特色","我們相信"][phase-1]))row.classList.add('preview-paragraph-start');
         row.style.transform='translateY('+y+'px)';row.style.opacity='1';
         row.removeAttribute('aria-hidden');
         y+=row.offsetHeight;
       });
       story.surface.style.setProperty('--ps-story-home-height',Math.ceil(y)+'px');
       story.line.style.height=(story.tagline.offsetHeight+10)+'px';
+      story.stage.classList.add('preview-continuous');
     }else{
       const active=story.rows.find(row=>row.classList.contains('is-active'));
       if(active){
