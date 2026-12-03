@@ -8,6 +8,10 @@
   if (!root) return;
   if(window.PSLayout.mode!=='desktop')return;
 
+  // true: animate between desktop phases even when reduced motion is enabled.
+  // false: follow the visitor's reduced-motion preference.
+  const phaseScrollAnimationInReducedMotion = true;
+
   // Opt-in diagnostics: no storage, network requests, or page text collection.
   const pagingDebug=new URLSearchParams(location.search).get('ps-debug')==='1'?{events:[],counts:{},started:performance.now()}:null;
   function recordPagingDebug(type,detail={}){
@@ -3783,7 +3787,9 @@ const phase01Queue = [
           const committed=typeof target==='number'?typeof phaseState(phase)==='number':typeof phaseState(phase)!=='number';
           if(!committed&&performance.now()-start<1800){requestAnimationFrame(commit);return;}
           const motionStart=performance.now(),from=scrollY;
-          const motionDuration=samePhase||matchMedia('(prefers-reduced-motion: reduce)').matches?0:320;
+          const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const animatePhaseChange = !samePhase && (phaseScrollAnimationInReducedMotion || !reduceMotion);
+          const motionDuration = animatePhaseChange ? 320 : 0;
           // Native smooth scrolling can be cancelled by the next wheel event.
           // Own the short anchor motion; visual transitions run independently.
           function done(){
