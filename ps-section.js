@@ -8,9 +8,13 @@
   if (!root) return;
   if(window.PSLayout.mode!=='desktop')return;
 
-  // true: animate between desktop phases even when reduced motion is enabled.
+  // true: animate desktop Phase and card-view transitions with reduced motion enabled.
   // false: follow the visitor's reduced-motion preference.
-  const phaseScrollAnimationInReducedMotion = true;
+  const animateTransitionsInReducedMotion = true;
+
+  function shouldReduceTransitionMotion() {
+    return !animateTransitionsInReducedMotion && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
 
   // Opt-in diagnostics: no storage, network requests, or page text collection.
   const pagingDebug=new URLSearchParams(location.search).get('ps-debug')==='1'?{events:[],counts:{},started:performance.now()}:null;
@@ -442,7 +446,7 @@
         story.stage.style.setProperty('--ps-detail-fade-start',(active.offsetHeight+28)+'px');
       }
     }
-    const canAnimate=animate&&before&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const canAnimate=animate&&before&&!shouldReduceTransitionMotion();
     if(canAnimate){
       const entering=page&&typeof previous!=='number';
       const leaving=!page&&typeof previous==='number';
@@ -484,7 +488,7 @@
   function viewKind(state){return typeof state==='number'?'page':state==='default'?'default':'intro';}
   function captureStoryTransition(frame,state,previous){
     captureDesktopStory(frame);
-    if(!layoutReady||viewKind(state)===viewKind(previous)||matchMedia('(prefers-reduced-motion: reduce)').matches)return [];
+    if(!layoutReady||viewKind(state)===viewKind(previous)||shouldReduceTransitionMotion())return [];
     const mobile=root.classList.contains('viewport-mobile');
     const readingChange=viewKind(previous)!=='page'&&viewKind(state)!=='page';
     const names=viewKind(previous)==='page'?['.page-content-box','.cards-stack-container','.card-caption-desc']:mobile?(readingChange?['.default-visual-box','.default-paragraphs']:['.default-quote','.default-visual-box','.default-paragraphs']):['.default-content-box','.default-visual-box'];
@@ -536,11 +540,11 @@
         const restore=()=>{el.style.transition=previousTransition;};incoming.finished.then(restore,restore);
       }else el.animate([{opacity:0},{opacity:1}],{duration:180,easing:'cubic-bezier(0.25,1,0.5,1)'});
     }});}
-    if(window.innerWidth>=1200&&viewKind(previous)==='page'&&viewKind(state)!=='page'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    if(window.innerWidth>=1200&&viewKind(previous)==='page'&&viewKind(state)!=='page'&&!shouldReduceTransitionMotion()){
       const visual=frame.querySelector('.default-visual-box');
       if(visual){visual.animate([{opacity:0,transform:'translateX(-64px)'},{opacity:1,transform:'translateX(0)'}],{duration:1000,easing:'cubic-bezier(.25,1,.5,1)'});}
     }
-    if(layoutReady&&!desktopPagingTarget&&viewKind(state)!==viewKind(previous))scrollToAnchor(phase,viewKind(state),matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth');
+    if(layoutReady&&!desktopPagingTarget&&viewKind(state)!==viewKind(previous))scrollToAnchor(phase,viewKind(state),shouldReduceTransitionMotion()?'instant':'smooth');
   }
   function advanceHomeStory(phase){
     const state=phaseState(phase);if(typeof state==='number')return false;
@@ -3787,9 +3791,7 @@ const phase01Queue = [
           const committed=typeof target==='number'?typeof phaseState(phase)==='number':typeof phaseState(phase)!=='number';
           if(!committed&&performance.now()-start<1800){requestAnimationFrame(commit);return;}
           const motionStart=performance.now(),from=scrollY;
-          const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-          const animatePhaseChange = !samePhase && (phaseScrollAnimationInReducedMotion || !reduceMotion);
-          const motionDuration = animatePhaseChange ? 320 : 0;
+          const motionDuration = samePhase || shouldReduceTransitionMotion() ? 0 : 320;
           // Native smooth scrolling can be cancelled by the next wheel event.
           // Own the short anchor motion; visual transitions run independently.
           function done(){
