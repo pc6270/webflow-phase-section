@@ -532,14 +532,28 @@
       const animation=clone.animate([{opacity:1,transform:'none'},{opacity:morph?1:0,transform}],{duration:morph?280:(slideLeft||returnCard)?1000:180,easing:'cubic-bezier(0.25,1,0.5,1)',fill:'forwards'});
       animation.finished.catch(()=>{}).then(()=>{clone.remove();transitionOverlays.delete(clone);});
     });
-    if(snapshots.length){const selectors=viewKind(state)==='page'?['.page-content-box','.cards-stack-container','.card-meta-header','.card-caption-desc','.reel-page-indicator','.reel-nav-buttons']:[viewKind(state)==='intro'?'.default-paragraphs':'.default-content-box'];selectors.forEach(selector=>{const el=frame.querySelector(selector);if(el&&getComputedStyle(el).display!=='contents'&&!(frame._desktopStory&&(selector==='.page-content-box'||selector==='.default-content-box'))){
-      const enterFromRight=window.innerWidth>=1200&&selector==='.cards-stack-container'&&viewKind(previous)!=='page'&&viewKind(state)==='page';
-      if(enterFromRight){
-        const previousTransition=el.style.transition;el.style.transition='none';
-        const incoming=el.animate([{opacity:0,transform:'translateX(64px)'},{opacity:1,transform:'translateX(0)'}],{duration:1000,easing:'cubic-bezier(0.25,1,0.5,1)'});
-        const restore=()=>{el.style.transition=previousTransition;};incoming.finished.then(restore,restore);
-      }else el.animate([{opacity:0},{opacity:1}],{duration:180,easing:'cubic-bezier(0.25,1,0.5,1)'});
-    }});}
+    const enteringDesktopCards = layoutReady && innerWidth >= 1200 &&
+      viewKind(previous) !== 'page' && viewKind(state) === 'page' && !shouldReduceTransitionMotion();
+    if (enteringDesktopCards) {
+      frame.querySelector('.cards-stack-container')?.animate([
+        { opacity: 0, transform: 'translateX(64px)' },
+        { opacity: 1, transform: 'translateX(0)' },
+      ], { duration: 1000, easing: 'cubic-bezier(0.25,1,0.5,1)' });
+    }
+    if (snapshots.length) {
+      const selectors = viewKind(state) === 'page'
+        ? ['.page-content-box', '.cards-stack-container', '.card-meta-header', '.card-caption-desc', '.reel-page-indicator', '.reel-nav-buttons']
+        : [viewKind(state) === 'intro' ? '.default-paragraphs' : '.default-content-box'];
+      selectors.forEach(selector => {
+        const element = frame.querySelector(selector);
+        if (!element || getComputedStyle(element).display === 'contents') return;
+        if (enteringDesktopCards && selector === '.cards-stack-container') return;
+        if (frame._desktopStory && (selector === '.page-content-box' || selector === '.default-content-box')) return;
+        element.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 180, easing: 'cubic-bezier(0.25,1,0.5,1)',
+        });
+      });
+    }
     if(window.innerWidth>=1200&&viewKind(previous)==='page'&&viewKind(state)!=='page'&&!shouldReduceTransitionMotion()){
       const visual=frame.querySelector('.default-visual-box');
       if(visual){visual.animate([{opacity:0,transform:'translateX(-64px)'},{opacity:1,transform:'translateX(0)'}],{duration:1000,easing:'cubic-bezier(.25,1,.5,1)'});}
@@ -892,8 +906,8 @@ const phase01Queue = [
         slotNext.style.zIndex = '5';
         slotNext.offsetWidth; // reflow
 
-        slotMain.style.transition = 'transform 0.48s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.48s cubic-bezier(0.25, 1, 0.5, 1)';
-        slotNext.style.transition = 'transform 0.48s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.48s cubic-bezier(0.25, 1, 0.5, 1)';
+        slotMain.style.setProperty('transition', 'transform 0.48s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.48s cubic-bezier(0.25, 1, 0.5, 1)', animateTransitionsInReducedMotion ? 'important' : '');
+        slotNext.style.setProperty('transition', 'transform 0.48s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.48s cubic-bezier(0.25, 1, 0.5, 1)', animateTransitionsInReducedMotion ? 'important' : '');
 
         slotMain.style.transform = direction === 1 ? 'translateX(-100%)' : 'translateX(100%)';
         slotMain.style.opacity = '0';
@@ -925,9 +939,9 @@ const phase01Queue = [
         slotSpare.offsetWidth; // reflow
 
         const ease = '0.28s cubic-bezier(0.25, 1, 0.5, 1)';
-        slotMain.style.transition = `transform ${ease}, opacity ${ease}`;
-        slotSub.style.transition = `transform ${ease}, opacity ${ease}`;
-        slotSpare.style.transition = `transform ${ease}, opacity ${ease}`;
+        slotMain.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        slotSub.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        slotSpare.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
 
         // slotMain 滑出左側
         setSlotState(cardRoles.main, 'out-left');
@@ -956,9 +970,9 @@ const phase01Queue = [
         slotSpare.offsetWidth; // reflow
 
         const ease = '0.28s cubic-bezier(0.25, 1, 0.5, 1)';
-        slotMain.style.transition = `transform ${ease}, opacity ${ease}`;
-        slotSub.style.transition = `opacity 0.35s ease`;
-        slotSpare.style.transition = `transform ${ease}, opacity ${ease}`;
+        slotMain.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        slotSub.style.setProperty('transition', `opacity 0.35s ease`, animateTransitionsInReducedMotion ? 'important' : '');
+        slotSpare.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
 
         // slotMain 縮小退回次要位置
         setSlotState(cardRoles.main, 'sub');
@@ -2477,8 +2491,8 @@ const phase01Queue = [
         }
 
         const easeMobile = 'transform 0.48s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.48s cubic-bezier(0.25, 1, 0.5, 1)';
-        if (slotMain) slotMain.style.transition = easeMobile;
-        if (slotNext) slotNext.style.transition = easeMobile;
+        if (slotMain) slotMain.style.setProperty('transition', easeMobile, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotNext) slotNext.style.setProperty('transition', easeMobile, animateTransitionsInReducedMotion ? 'important' : '');
 
         if (slotMain) {
           slotMain.style.transform = direction === 1 ? 'translateX(-100%)' : 'translateX(100%)';
@@ -2515,9 +2529,9 @@ const phase01Queue = [
         }
 
         const ease = '0.28s cubic-bezier(0.25, 1, 0.5, 1)';
-        if (slotMain) slotMain.style.transition = `transform ${ease}, opacity ${ease}`;
-        if (slotSub) slotSub.style.transition = `transform ${ease}, opacity ${ease}`;
-        if (slotSpare) slotSpare.style.transition = `transform ${ease}, opacity ${ease}`;
+        if (slotMain) slotMain.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSub) slotSub.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSpare) slotSpare.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
 
         // slotMain 滑出左側
         setSlotState2(cardRoles2.main, 'out-left');
@@ -2547,9 +2561,9 @@ const phase01Queue = [
         }
 
         const ease = '0.28s cubic-bezier(0.25, 1, 0.5, 1)';
-        if (slotMain) slotMain.style.transition = `transform ${ease}, opacity ${ease}`;
-        if (slotSub) slotSub.style.transition = `opacity 0.35s ease`;
-        if (slotSpare) slotSpare.style.transition = `transform ${ease}, opacity ${ease}`;
+        if (slotMain) slotMain.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSub) slotSub.style.setProperty('transition', `opacity 0.35s ease`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSpare) slotSpare.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
 
         setSlotState2(cardRoles2.main, 'sub');
         setSlotState2(cardRoles2.spare, 'main');
@@ -3011,8 +3025,8 @@ const phase01Queue = [
         }
 
         const easeMobile = 'transform 0.48s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.48s cubic-bezier(0.25, 1, 0.5, 1)';
-        if (slotMain) slotMain.style.transition = easeMobile;
-        if (slotNext) slotNext.style.transition = easeMobile;
+        if (slotMain) slotMain.style.setProperty('transition', easeMobile, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotNext) slotNext.style.setProperty('transition', easeMobile, animateTransitionsInReducedMotion ? 'important' : '');
 
         if (slotMain) {
           slotMain.style.transform = direction === 1 ? 'translateX(-100%)' : 'translateX(100%)';
@@ -3048,9 +3062,9 @@ const phase01Queue = [
         }
 
         const ease = '0.28s cubic-bezier(0.25, 1, 0.5, 1)';
-        if (slotMain) slotMain.style.transition = `transform ${ease}, opacity ${ease}`;
-        if (slotSub) slotSub.style.transition = `transform ${ease}, opacity ${ease}`;
-        if (slotSpare) slotSpare.style.transition = `transform ${ease}, opacity ${ease}`;
+        if (slotMain) slotMain.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSub) slotSub.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSpare) slotSpare.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
 
         setSlotState3(cardRoles3.main, 'out-left');
         setSlotState3(cardRoles3.sub, 'main');
@@ -3077,9 +3091,9 @@ const phase01Queue = [
         }
 
         const ease = '0.28s cubic-bezier(0.25, 1, 0.5, 1)';
-        if (slotMain) slotMain.style.transition = `transform ${ease}, opacity ${ease}`;
-        if (slotSub) slotSub.style.transition = `opacity 0.35s ease`;
-        if (slotSpare) slotSpare.style.transition = `transform ${ease}, opacity ${ease}`;
+        if (slotMain) slotMain.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSub) slotSub.style.setProperty('transition', `opacity 0.35s ease`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSpare) slotSpare.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
 
         setSlotState3(cardRoles3.main, 'sub');
         setSlotState3(cardRoles3.spare, 'main');
@@ -3541,8 +3555,8 @@ const phase01Queue = [
         }
 
         const easeMobile = 'transform 0.48s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.48s cubic-bezier(0.25, 1, 0.5, 1)';
-        if (slotMain) slotMain.style.transition = easeMobile;
-        if (slotNext) slotNext.style.transition = easeMobile;
+        if (slotMain) slotMain.style.setProperty('transition', easeMobile, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotNext) slotNext.style.setProperty('transition', easeMobile, animateTransitionsInReducedMotion ? 'important' : '');
 
         if (slotMain) {
           slotMain.style.transform = direction === 1 ? 'translateX(-100%)' : 'translateX(100%)';
@@ -3578,9 +3592,9 @@ const phase01Queue = [
         }
 
         const ease = '0.28s cubic-bezier(0.25, 1, 0.5, 1)';
-        if (slotMain) slotMain.style.transition = `transform ${ease}, opacity ${ease}`;
-        if (slotSub) slotSub.style.transition = `transform ${ease}, opacity ${ease}`;
-        if (slotSpare) slotSpare.style.transition = `transform ${ease}, opacity ${ease}`;
+        if (slotMain) slotMain.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSub) slotSub.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSpare) slotSpare.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
 
         setSlotState4(cardRoles4.main, 'out-left');
         setSlotState4(cardRoles4.sub, 'main');
@@ -3607,9 +3621,9 @@ const phase01Queue = [
         }
 
         const ease = '0.28s cubic-bezier(0.25, 1, 0.5, 1)';
-        if (slotMain) slotMain.style.transition = `transform ${ease}, opacity ${ease}`;
-        if (slotSub) slotSub.style.transition = `opacity 0.35s ease`;
-        if (slotSpare) slotSpare.style.transition = `transform ${ease}, opacity ${ease}`;
+        if (slotMain) slotMain.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSub) slotSub.style.setProperty('transition', `opacity 0.35s ease`, animateTransitionsInReducedMotion ? 'important' : '');
+        if (slotSpare) slotSpare.style.setProperty('transition', `transform ${ease}, opacity ${ease}`, animateTransitionsInReducedMotion ? 'important' : '');
 
         setSlotState4(cardRoles4.main, 'sub');
         setSlotState4(cardRoles4.spare, 'main');
